@@ -1,0 +1,1549 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>دفتر — نظام المبيعات والمشتريات والموارد البشرية</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+:root{
+  --bg:#FAF9F5; --surface:#FFFFFF; --ink:#16241C; --muted:#6D7568;
+  --primary:#1F6F54; --primary-dark:#123D2C; --primary-soft:rgba(31,111,84,.12);
+  --gold:#A87B24; --gold-soft:rgba(168,123,36,.14);
+  --red:#A13D2D; --red-soft:rgba(161,61,45,.12);
+  --blue:#2B5B8C; --blue-soft:rgba(43,91,140,.12);
+  --line:#E1DDD0; --line-soft:#ECE9DE; --radius:6px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:'Tajawal','Segoe UI',sans-serif; color:var(--ink); background:var(--bg);
+  font-variant-numeric:tabular-nums; min-height:100vh;
+}
+.mono{font-family:'IBM Plex Mono','Tajawal',monospace;}
+button,input,select,textarea{font-family:inherit;}
+
+/* شاشة تحميل */
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:100;color:var(--muted);font-size:15px;}
+
+/* الرأس */
+header.topbar{
+  background:var(--primary-dark); color:#F2F0E6; padding:18px 28px;
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px;
+}
+.brand{display:flex; align-items:baseline; gap:10px;}
+.brand-mark{font-size:22px; font-weight:800;}
+.brand-sub{font-size:12.5px; color:#B9C7BE;}
+.module-switch{display:flex; gap:8px; background:rgba(0,0,0,.18); padding:4px; border-radius:8px;}
+.module-switch button{
+  background:transparent; border:none; color:#CBD6CE; padding:9px 16px; border-radius:6px;
+  font-size:14px; font-weight:700; cursor:pointer; transition:.15s;
+}
+.module-switch button.active{background:var(--primary); color:#fff;}
+.sync-pill{font-size:11.5px; color:#9FB3A5; display:flex; align-items:center; gap:6px;}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#4CAF7D;display:inline-block;}
+.sync-dot.err{background:var(--red);}
+
+/* تنقّل فرعي */
+nav.tabs{display:flex; gap:6px; padding:14px 28px 0; flex-wrap:wrap; background:var(--surface); border-bottom:1px solid var(--line);}
+nav.tabs button{
+  background:transparent; border:none; padding:10px 14px; font-size:13.5px; font-weight:700;
+  color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px;
+}
+nav.tabs button.active{color:var(--primary); border-bottom-color:var(--primary);}
+nav.tabs button:hover{color:var(--ink);}
+
+.module{display:none;}
+.module.active{display:block;}
+.panel-view{display:none;}
+.panel-view.active{display:block;}
+
+.content{padding:26px 28px 60px; max-width:1180px; margin:0 auto;}
+.page-head{margin-bottom:20px;}
+.page-head h1{font-size:21px; font-weight:800; margin:0 0 4px;}
+.page-head p{margin:0; color:var(--muted); font-size:13.5px;}
+
+/* بطاقات */
+.stat-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:20px;}
+.stat-card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px;}
+.stat-label{font-size:12.5px; color:var(--muted); margin-bottom:8px;}
+.stat-value{font-size:21px; font-weight:800;}
+.stat-suffix{font-size:12px; font-weight:500; color:var(--muted);}
+.tone-primary{color:var(--primary);} .tone-gold{color:var(--gold);} .tone-red{color:var(--red);} .tone-blue{color:var(--blue);}
+
+.hero{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:24px 28px; margin-bottom:18px;}
+.hero-label{font-size:13px; color:var(--muted); margin-bottom:6px;}
+.hero-value{font-size:38px; font-weight:800; line-height:1;}
+.hero-suffix{font-size:16px; font-weight:500; color:var(--muted);}
+.hero-formula{margin-top:8px; font-size:12px; color:var(--muted);}
+
+.alert-box{display:flex; gap:10px; align-items:flex-start; background:#FBF1E7; border:1px solid #E7CFAE; color:#7A4B14; border-radius:var(--radius); padding:12px 14px; margin-bottom:18px; font-size:13px;}
+.alert-box b{display:block; margin-bottom:2px;}
+.alert-box p{margin:0;}
+
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:18px 20px; margin-bottom:18px;}
+.panel-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; flex-wrap:wrap; gap:8px;}
+.panel-head h2{font-size:15px; font-weight:700; margin:0;}
+.legend{display:flex; gap:12px; font-size:12px; color:var(--muted); flex-wrap:wrap;}
+.legend span{display:flex; align-items:center; gap:5px;}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:currentColor;}
+
+.toolbar{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:10px;}
+.toolbar-total{font-size:13.5px; color:var(--muted);}
+.toolbar-actions{display:flex; gap:8px; flex-wrap:wrap;}
+
+.btn{display:inline-flex; align-items:center; gap:6px; border:none; border-radius:var(--radius); padding:9px 15px; font-size:13.5px; font-weight:700; cursor:pointer; color:#fff; transition:opacity .15s;}
+.btn:hover{opacity:.9;}
+.btn-primary{background:var(--primary);}
+.btn-gold{background:var(--gold);}
+.btn-red{background:var(--red);}
+.btn-blue{background:var(--blue);}
+.btn-ghost{background:transparent; color:var(--muted); border:1px solid var(--line);}
+
+.icon-btn{background:transparent; border:1px solid var(--line); border-radius:var(--radius); width:29px; height:29px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:var(--muted); margin-inline-start:4px; font-size:13px;}
+.icon-btn:hover{color:var(--ink); border-color:var(--muted);}
+
+.form-panel{background:#F5F3EB; border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; margin-bottom:16px; display:none;}
+.form-panel.open{display:block;}
+.form-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:12px;}
+.field{display:flex; flex-direction:column; gap:5px; font-size:12.5px;}
+.field-label{color:var(--muted);}
+.field input,.field select,.field textarea{font-size:13.5px; padding:8px 10px; border:1px solid var(--line); border-radius:var(--radius); background:#fff; color:var(--ink); width:100%;}
+.field textarea{resize:vertical; min-height:56px;}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--primary); outline-offset:1px;}
+.form-foot{display:flex; align-items:center; justify-content:space-between; margin-top:14px; font-size:13.5px; flex-wrap:wrap; gap:10px;}
+
+table.table{width:100%; border-collapse:collapse; font-size:13px;}
+table.table th{text-align:right; font-weight:700; color:var(--muted); font-size:11.8px; padding:8px 9px; border-bottom:1px solid var(--line);}
+table.table td{padding:9px 9px; border-bottom:1px solid var(--line-soft);}
+table.table tbody tr:hover{background:#F7F5EE;}
+
+.badge{display:inline-block; padding:3px 9px; border-radius:20px; font-size:11.5px; font-weight:700;}
+.badge.tone-primary{color:var(--primary); background:var(--primary-soft);}
+.badge.tone-gold{color:var(--gold); background:var(--gold-soft);}
+.badge.tone-red{color:var(--red); background:var(--red-soft);}
+.badge.tone-blue{color:var(--blue); background:var(--blue-soft);}
+
+.empty-state{text-align:center; padding:34px 18px; color:var(--muted); font-size:13.5px; border:1px dashed var(--line); border-radius:var(--radius);}
+
+/* عناصر الفاتورة */
+.invoice-items{border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; margin-bottom:10px;}
+.invoice-items table{width:100%; border-collapse:collapse; font-size:13px;}
+.invoice-items th{background:#F0EEE3; text-align:right; padding:7px 9px; font-size:11.5px; color:var(--muted);}
+.invoice-items td{padding:6px 8px; border-top:1px solid var(--line-soft);}
+.invoice-items select,.invoice-items input{width:100%; padding:6px 7px; border:1px solid var(--line); border-radius:4px; font-size:13px;}
+.line-remove{background:transparent;border:none;color:var(--red);cursor:pointer;font-size:15px;}
+.invoice-total-row{display:flex; justify-content:flex-end; gap:8px; font-size:15px; padding:8px 4px; font-weight:700;}
+
+/* رسم بياني بسيط */
+.chart{display:flex; align-items:flex-end; gap:16px; height:190px; padding-top:8px; overflow-x:auto;}
+.chart-col{display:flex; flex-direction:column; align-items:center; min-width:66px; height:100%;}
+.chart-bars{display:flex; align-items:flex-end; gap:3px; height:150px; width:100%; justify-content:center;}
+.bar{width:13px; border-radius:3px 3px 0 0; min-height:2px;}
+.chart-label{margin-top:7px; font-size:11px; color:var(--muted); text-align:center;}
+
+.rank-list{display:flex; flex-direction:column; gap:9px;}
+.rank-row{display:grid; grid-template-columns:110px 1fr 84px; align-items:center; gap:10px; font-size:12.5px;}
+.rank-track{background:var(--line-soft); border-radius:20px; height:7px; overflow:hidden;}
+.rank-fill{background:var(--primary); height:100%; border-radius:20px;}
+.rank-value{text-align:left; color:var(--muted);}
+
+/* توست */
+#toast{position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:11px 20px; border-radius:8px; font-size:13.5px; z-index:200; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s;}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(-6px);}
+
+@media(max-width:860px){
+  .form-grid{grid-template-columns:repeat(2,1fr);}
+  .stat-grid{grid-template-columns:1fr 1fr;}
+}
+@media(max-width:640px){
+  .content{padding:18px 14px 40px;}
+  .form-grid{grid-template-columns:1fr;}
+  header.topbar{padding:14px 16px;}
+  nav.tabs{padding:12px 14px 0; overflow-x:auto; flex-wrap:nowrap;}
+  .hero-value{font-size:28px;}
+  .stat-grid{grid-template-columns:1fr;}
+}
+
+.btn-export{background:#fff; color:var(--primary); border:1px solid var(--primary); }
+.btn-export.pdf{color:var(--red); border-color:var(--red);}
+.print-title{display:none;}
+
+@media print{
+  header.topbar, nav.tabs, .form-panel, .toolbar-actions, .icon-btn, #toast, #loading{display:none !important;}
+  body{background:#fff;}
+  .content{padding:0; max-width:100%;}
+  .panel, .hero, .stat-card{border:1px solid #ccc; box-shadow:none;}
+  .print-title{display:block; font-size:18px; font-weight:800; margin-bottom:10px;}
+  table.table{font-size:11px;}
+}
+</style>
+</head>
+<body>
+
+<div id="loading">جارٍ الاتصال بـ Firebase وتحميل بياناتك…</div>
+<div id="toast"></div>
+
+<div id="app" style="display:none;">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">دفتر</div>
+      <div class="brand-sub">مبيعات · مشتريات · مصاريف · موارد بشرية</div>
+    </div>
+    <div class="module-switch">
+      <button data-module="sales" class="active">💰 المبيعات والمشتريات</button>
+      <button data-module="hr">👥 الموارد البشرية</button>
+    </div>
+    <div style="display:flex; align-items:center; gap:14px;">
+      <button class="btn btn-ghost" id="btnPrintPdf" style="color:#fff; border-color:rgba(255,255,255,.3);" title="يطبع الجدول الظاهر حاليًا، اختر Save as PDF من نافذة الطباعة">🖨️ طباعة / PDF</button>
+      <div class="sync-pill"><span class="sync-dot" id="syncDot"></span><span id="syncText">متصل ويحفظ تلقائيًا</span></div>
+    </div>
+  </header>
+
+  <!-- ============== وحدة المبيعات والمشتريات ============== -->
+  <div class="module active" id="module-sales">
+    <nav class="tabs" data-group="sales">
+      <button data-view="s-dashboard" class="active">لوحة التحكم</button>
+      <button data-view="s-invoices">المبيعات (الفواتير)</button>
+      <button data-view="s-purchases">المشتريات</button>
+      <button data-view="s-expenses">المصاريف</button>
+      <button data-view="s-products">المنتجات والمخزون</button>
+      <button data-view="s-reports">التقارير</button>
+    </nav>
+    <div class="content">
+
+      <!-- لوحة التحكم -->
+      <div class="panel-view active" id="s-dashboard">
+        <header class="page-head"><h1>لوحة التحكم</h1><p>نظرة سريعة على أداء أعمالك</p></header>
+        <div class="hero">
+          <div class="hero-label">صافي الربح</div>
+          <div class="hero-value" id="dashNet">0.00 <span class="hero-suffix">د.أ</span></div>
+          <div class="hero-formula">المبيعات − المشتريات − المصاريف</div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-label">إجمالي المبيعات</div><div class="stat-value tone-primary" id="statSales">0.00 <span class="stat-suffix">د.أ</span></div></div>
+          <div class="stat-card"><div class="stat-label">إجمالي المشتريات</div><div class="stat-value tone-gold" id="statPurchases">0.00 <span class="stat-suffix">د.أ</span></div></div>
+          <div class="stat-card"><div class="stat-label">إجمالي المصاريف</div><div class="stat-value tone-red" id="statExpenses">0.00 <span class="stat-suffix">د.أ</span></div></div>
+        </div>
+        <div id="lowStockAlert"></div>
+        <section class="panel">
+          <div class="panel-head"><h2>أحدث العمليات</h2></div>
+          <div id="recentOps"></div>
+        </section>
+      </div>
+
+      <!-- المبيعات / الفواتير -->
+      <div class="panel-view" id="s-invoices">
+        <header class="page-head"><h1>المبيعات — الفواتير</h1><p>أنشئ فاتورة بيع بعدة أصناف دفعة وحدة</p></header>
+        <div class="toolbar">
+          <div class="toolbar-total">إجمالي المبيعات: <strong class="mono" id="invoicesSum">0.00 د.أ</strong></div>
+          <div class="toolbar-actions">
+            <button class="btn btn-export" id="btnExportInvoicesExcel">⬇️ Excel</button>
+            <button class="btn btn-primary" id="btnToggleInvoice">+ فاتورة جديدة</button>
+          </div>
+        </div>
+        <form class="form-panel" id="invoiceForm">
+          <div class="form-grid">
+            <div class="field"><span class="field-label">رقم الفاتورة</span><input type="text" id="invNumber" readonly></div>
+            <div class="field"><span class="field-label">اسم الزبون (اختياري)</span><input type="text" id="invCustomer" placeholder="اسم الزبون"></div>
+            <div class="field"><span class="field-label">التاريخ</span><input type="date" id="invDate"></div>
+          </div>
+          <div class="invoice-items">
+            <table>
+              <thead><tr><th style="width:34%">المنتج / الصنف</th><th style="width:14%">الكمية</th><th style="width:18%">سعر الوحدة</th><th style="width:18%">الإجمالي</th><th style="width:6%"></th></tr></thead>
+              <tbody id="invoiceLines"></tbody>
+            </table>
+          </div>
+          <button type="button" class="btn btn-ghost" id="btnAddLine">+ إضافة صنف</button>
+          <div class="field" style="margin-top:10px;"><span class="field-label">ملاحظات (اختياري)</span><input type="text" id="invNotes" placeholder="ملاحظات على الفاتورة"></div>
+          <div class="invoice-total-row">الإجمالي: <span class="mono tone-primary" id="invoiceTotalDisplay">0.00 د.أ</span></div>
+          <div class="form-foot">
+            <span></span>
+            <button type="submit" class="btn btn-primary">حفظ الفاتورة</button>
+          </div>
+        </form>
+        <div id="invoicesTableWrap"></div>
+      </div>
+
+      <!-- المشتريات -->
+      <div class="panel-view" id="s-purchases">
+        <header class="page-head"><h1>المشتريات</h1><p>سجل مشترياتك من الموردين</p></header>
+        <div class="toolbar">
+          <div class="toolbar-total">إجمالي المشتريات: <strong class="mono" id="purchasesSum">0.00 د.أ</strong></div>
+          <div class="toolbar-actions">
+            <button class="btn btn-export" id="btnExportPurchasesExcel">⬇️ Excel</button>
+            <button class="btn btn-gold" id="btnTogglePurchase">+ عملية شراء</button>
+          </div>
+        </div>
+        <form class="form-panel" id="purchaseForm">
+          <div class="form-grid">
+            <div class="field"><span class="field-label">المنتج</span><select id="pchProduct"><option value="">— منتج غير مسجّل —</option></select></div>
+            <div class="field" id="pchCustomWrap"><span class="field-label">اسم المنتج</span><input type="text" id="pchCustomName" placeholder="اسم المنتج"></div>
+            <div class="field"><span class="field-label">الكمية</span><input type="number" min="0" step="1" id="pchQty" value="1"></div>
+            <div class="field"><span class="field-label">تكلفة الوحدة (د.أ)</span><input type="number" min="0" step="0.01" id="pchCost"></div>
+            <div class="field"><span class="field-label">اسم المورّد (اختياري)</span><input type="text" id="pchSupplier" placeholder="اسم المورّد"></div>
+            <div class="field"><span class="field-label">التاريخ</span><input type="date" id="pchDate"></div>
+          </div>
+          <div class="form-foot">
+            <span>الإجمالي: <strong class="mono" id="pchTotalDisplay">0.00 د.أ</strong></span>
+            <button type="submit" class="btn btn-gold">حفظ الشراء</button>
+          </div>
+        </form>
+        <div id="purchasesTableWrap"></div>
+      </div>
+
+      <!-- المصاريف -->
+      <div class="panel-view" id="s-expenses">
+        <header class="page-head"><h1>المصاريف</h1><p>تابع مصاريف التشغيل اليومية</p></header>
+        <div class="toolbar">
+          <div class="toolbar-total">إجمالي المصاريف: <strong class="mono" id="expensesSum">0.00 د.أ</strong></div>
+          <div class="toolbar-actions">
+            <button class="btn btn-export" id="btnExportExpensesExcel">⬇️ Excel</button>
+            <button class="btn btn-red" id="btnToggleExpense">+ مصروف جديد</button>
+          </div>
+        </div>
+        <form class="form-panel" id="expenseForm">
+          <div class="form-grid">
+            <div class="field"><span class="field-label">التصنيف</span>
+              <select id="expCategory">
+                <option>إيجار</option><option>رواتب</option><option>كهرباء وماء</option>
+                <option>نقل وشحن</option><option>صيانة</option><option>تسويق</option><option>أخرى</option>
+              </select>
+            </div>
+            <div class="field"><span class="field-label">المبلغ (د.أ)</span><input type="number" min="0" step="0.01" id="expAmount"></div>
+            <div class="field"><span class="field-label">ملاحظة (اختياري)</span><input type="text" id="expNote" placeholder="تفاصيل إضافية"></div>
+            <div class="field"><span class="field-label">التاريخ</span><input type="date" id="expDate"></div>
+          </div>
+          <div class="form-foot"><span></span><button type="submit" class="btn btn-red">حفظ المصروف</button></div>
+        </form>
+        <div id="expensesTableWrap"></div>
+      </div>
+
+      <!-- المنتجات -->
+      <div class="panel-view" id="s-products">
+        <header class="page-head"><h1>المنتجات والمخزون</h1><p>أضف منتجاتك وتابع الكميات المتوفرة</p></header>
+        <div class="toolbar">
+          <div class="toolbar-total">عدد المنتجات: <strong class="mono" id="productsCount">0</strong></div>
+          <div class="toolbar-actions">
+            <button class="btn btn-export" id="btnExportProductsExcel">⬇️ Excel</button>
+            <button class="btn btn-primary" id="btnToggleProduct">+ منتج جديد</button>
+          </div>
+        </div>
+        <form class="form-panel" id="productForm">
+          <input type="hidden" id="prodEditId">
+          <div class="form-grid">
+            <div class="field"><span class="field-label">اسم المنتج</span><input type="text" id="prodName" placeholder="اسم المنتج"></div>
+            <div class="field"><span class="field-label">تكلفة الشراء (د.أ)</span><input type="number" min="0" step="0.01" id="prodCost"></div>
+            <div class="field"><span class="field-label">سعر البيع (د.أ)</span><input type="number" min="0" step="0.01" id="prodPrice"></div>
+            <div class="field"><span class="field-label">الكمية الحالية</span><input type="number" min="0" step="1" id="prodStock"></div>
+            <div class="field"><span class="field-label">حد التنبيه للمخزون المنخفض</span><input type="number" min="0" step="1" id="prodMin" value="3"></div>
+          </div>
+          <div class="form-foot"><span></span><button type="submit" class="btn btn-primary" id="prodSubmitBtn">حفظ المنتج</button></div>
+        </form>
+        <div id="productsTableWrap"></div>
+      </div>
+
+      <!-- التقارير -->
+      <div class="panel-view" id="s-reports">
+        <header class="page-head"><h1>التقارير</h1><p>أداء شهري ومقارنة المبيعات مع المشتريات والمصاريف</p></header>
+        <div id="reportsWrap"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ============== وحدة الموارد البشرية ============== -->
+  <div class="module" id="module-hr">
+    <nav class="tabs" data-group="hr">
+      <button data-view="h-dashboard" class="active">لوحة التحكم</button>
+      <button data-view="h-employees">الموظفون</button>
+      <button data-view="h-attendance">الحضور والانصراف</button>
+      <button data-view="h-payroll">الرواتب والسلفيات</button>
+      <button data-view="h-leaves">الإجازات والعطل</button>
+    </nav>
+    <div class="content">
+
+      <!-- لوحة تحكم HR -->
+      <div class="panel-view active" id="h-dashboard">
+        <header class="page-head"><h1>لوحة تحكم الموارد البشرية</h1><p>نظرة سريعة على فريقك</p></header>
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-label">عدد الموظفين النشطين</div><div class="stat-value tone-primary" id="hrStatCount">0</div></div>
+          <div class="stat-card"><div class="stat-label">إجمالي الرواتب الشهرية المستحقة</div><div class="stat-value tone-blue" id="hrStatSalaries">0.00 <span class="stat-suffix">د.أ</span></div></div>
+          <div class="stat-card"><div class="stat-label">إجمالي السلف الحالية</div><div class="stat-value tone-gold" id="hrStatAdvances">0.00 <span class="stat-suffix">د.أ</span></div></div>
+          <div class="stat-card"><div class="stat-label">طلبات إجازة معلّقة</div><div class="stat-value tone-red" id="hrStatPending">0</div></div>
+        </div>
+        <section class="panel">
+          <div class="panel-head"><h2>أحدث حركات الموارد البشرية</h2></div>
+          <div id="hrRecentOps"></div>
+        </section>
+      </div>
+
+      <!-- الموظفون -->
+      <div class="panel-view" id="h-employees">
+        <header class="page-head"><h1>الموظفون</h1><p>سجل بيانات فريقك</p></header>
+        <div class="toolbar">
+          <div class="toolbar-total">عدد الموظفين: <strong class="mono" id="empCount">0</strong></div>
+          <div class="toolbar-actions">
+            <button class="btn btn-export" id="btnExportEmployeesExcel">⬇️ Excel</button>
+            <button class="btn btn-primary" id="btnToggleEmployee">+ موظف جديد</button>
+          </div>
+        </div>
+        <form class="form-panel" id="employeeForm">
+          <input type="hidden" id="empEditId">
+          <div class="form-grid">
+            <div class="field"><span class="field-label">الاسم الكامل</span><input type="text" id="empName" placeholder="اسم الموظف"></div>
+            <div class="field"><span class="field-label">الوظيفة / المسمى</span><input type="text" id="empPosition" placeholder="مثال: محاسب"></div>
+            <div class="field"><span class="field-label">الراتب الشهري (د.أ)</span><input type="number" min="0" step="0.01" id="empSalary"></div>
+            <div class="field"><span class="field-label">رقم الهاتف</span><input type="text" id="empPhone" placeholder="07xxxxxxxx"></div>
+            <div class="field"><span class="field-label">تاريخ التعيين</span><input type="date" id="empHireDate"></div>
+            <div class="field"><span class="field-label">الحالة</span>
+              <select id="empStatus"><option value="نشط">نشط</option><option value="موقوف">موقوف</option><option value="منتهي">منتهي</option></select>
+            </div>
+          </div>
+          <div class="form-foot"><span></span><button type="submit" class="btn btn-primary" id="empSubmitBtn">حفظ الموظف</button></div>
+        </form>
+        <div id="employeesTableWrap"></div>
+      </div>
+
+      <!-- الحضور والانصراف -->
+      <div class="panel-view" id="h-attendance">
+        <header class="page-head"><h1>الحضور والانصراف</h1><p>سجّل حضور موظفيك يوميًا</p></header>
+        <div class="toolbar">
+          <div class="toolbar-total">عدد السجلات: <strong class="mono" id="attCount">0</strong></div>
+          <div class="toolbar-actions">
+            <button class="btn btn-export" id="btnExportAttendanceExcel">⬇️ Excel</button>
+            <button class="btn btn-primary" id="btnToggleAttendance">+ تسجيل حضور</button>
+          </div>
+        </div>
+        <form class="form-panel" id="attendanceForm">
+          <div class="form-grid">
+            <div class="field"><span class="field-label">الموظف</span><select id="attEmployee"></select></div>
+            <div class="field"><span class="field-label">التاريخ</span><input type="date" id="attDate"></div>
+            <div class="field"><span class="field-label">الحالة</span>
+              <select id="attStatus"><option value="حاضر">حاضر</option><option value="غائب">غائب</option><option value="إجازة">إجازة</option><option value="متأخر">متأخر</option></select>
+            </div>
+            <div class="field"><span class="field-label">ملاحظة (اختياري)</span><input type="text" id="attNote"></div>
+          </div>
+          <div class="form-foot"><span></span><button type="submit" class="btn btn-primary">حفظ</button></div>
+        </form>
+        <div class="toolbar" style="margin-top:4px;">
+          <div class="field" style="min-width:220px;"><span class="field-label">تصفية حسب الموظف</span><select id="attFilter"><option value="">كل الموظفين</option></select></div>
+        </div>
+        <div id="attendanceTableWrap"></div>
+      </div>
+
+      <!-- الرواتب والسلفيات -->
+      <div class="panel-view" id="h-payroll">
+        <header class="page-head"><h1>الرواتب والسلفيات</h1><p>سجل دفعات الرواتب والسلف لكل موظف</p></header>
+        <div class="toolbar">
+          <div class="toolbar-total">صافي السلف الحالية: <strong class="mono tone-gold" id="payrollBalance">0.00 د.أ</strong></div>
+          <div class="toolbar-actions">
+            <button class="btn btn-export" id="btnExportPayrollExcel">⬇️ Excel</button>
+            <button class="btn btn-blue" id="btnTogglePayroll">+ حركة جديدة</button>
+          </div>
+        </div>
+        <form class="form-panel" id="payrollForm">
+          <div class="form-grid">
+            <div class="field"><span class="field-label">الموظف</span><select id="prlEmployee"></select></div>
+            <div class="field"><span class="field-label">نوع الحركة</span>
+              <select id="prlType"><option value="دفعة راتب">دفعة راتب</option><option value="سلفة">سلفة</option><option value="خصم">خصم من السلفة</option></select>
+            </div>
+            <div class="field"><span class="field-label">المبلغ (د.أ)</span><input type="number" min="0" step="0.01" id="prlAmount"></div>
+            <div class="field"><span class="field-label">التاريخ</span><input type="date" id="prlDate"></div>
+            <div class="field"><span class="field-label">ملاحظة (اختياري)</span><input type="text" id="prlNote"></div>
+          </div>
+          <div class="form-foot"><span></span><button type="submit" class="btn btn-blue">حفظ الحركة</button></div>
+        </form>
+        <section class="panel">
+          <div class="panel-head"><h2>رصيد السلف حسب الموظف</h2></div>
+          <div id="employeeBalances"></div>
+        </section>
+        <div id="payrollTableWrap"></div>
+      </div>
+
+      <!-- الإجازات والعطل -->
+      <div class="panel-view" id="h-leaves">
+        <header class="page-head"><h1>الإجازات والعطل</h1><p>طلبات إجازات الموظفين والعطل الرسمية</p></header>
+
+        <div class="toolbar">
+          <div class="toolbar-total">طلبات الإجازة: <strong class="mono" id="leavesCount">0</strong></div>
+          <div class="toolbar-actions">
+            <button class="btn btn-export" id="btnExportLeavesExcel">⬇️ Excel</button>
+            <button class="btn btn-primary" id="btnToggleLeave">+ طلب إجازة</button>
+          </div>
+        </div>
+        <form class="form-panel" id="leaveForm">
+          <div class="form-grid">
+            <div class="field"><span class="field-label">الموظف</span><select id="lvEmployee"></select></div>
+            <div class="field"><span class="field-label">نوع الإجازة</span>
+              <select id="lvType"><option value="سنوية">سنوية</option><option value="مرضية">مرضية</option><option value="طارئة">طارئة</option><option value="بدون راتب">بدون راتب</option></select>
+            </div>
+            <div class="field"><span class="field-label">من تاريخ</span><input type="date" id="lvStart"></div>
+            <div class="field"><span class="field-label">إلى تاريخ</span><input type="date" id="lvEnd"></div>
+            <div class="field"><span class="field-label">الحالة</span>
+              <select id="lvStatus"><option value="معلّق">معلّق</option><option value="موافق عليه">موافق عليه</option><option value="مرفوض">مرفوض</option></select>
+            </div>
+            <div class="field"><span class="field-label">ملاحظة (اختياري)</span><input type="text" id="lvNote"></div>
+          </div>
+          <div class="form-foot"><span></span><button type="submit" class="btn btn-primary">حفظ الطلب</button></div>
+        </form>
+        <div id="leavesTableWrap"></div>
+
+        <section class="panel" style="margin-top:22px;">
+          <div class="panel-head">
+            <h2>العطل الرسمية</h2>
+            <button class="btn btn-ghost" id="btnToggleHoliday">+ عطلة جديدة</button>
+          </div>
+          <form class="form-panel" id="holidayForm">
+            <div class="form-grid">
+              <div class="field"><span class="field-label">اسم العطلة</span><input type="text" id="holName" placeholder="مثال: عيد الفطر"></div>
+              <div class="field"><span class="field-label">التاريخ</span><input type="date" id="holDate"></div>
+            </div>
+            <div class="form-foot"><span></span><button type="submit" class="btn btn-primary">حفظ العطلة</button></div>
+          </form>
+          <div id="holidaysTableWrap"></div>
+        </section>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+import {
+  getAuth, signInAnonymously, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+import {
+  getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot,
+  increment, writeBatch, query, orderBy
+} from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+/* ------------------------------------------------------------------ */
+/*  إعداد Firebase                                                     */
+/* ------------------------------------------------------------------ */
+const firebaseConfig = {
+  apiKey: "AIzaSyDMHEghyuLSOMRm1EqB-vx2bUNvSl7CdsE",
+  authDomain: "sails-92232.firebaseapp.com",
+  projectId: "sails-92232",
+  storageBucket: "sails-92232.firebasestorage.app",
+  messagingSenderId: "302206284351",
+  appId: "1:302206284351:web:94799174bf7e69890efe8a",
+  measurementId: "G-PEJ6P5XH9R",
+};
+const fbApp = initializeApp(firebaseConfig);
+const db = getFirestore(fbApp);
+const auth = getAuth(fbApp);
+
+let UID = null;
+const state = {
+  products: [], invoices: [], purchases: [], expenses: [],
+  employees: [], attendance: [], payroll: [], leaves: [], holidays: [],
+};
+
+function col(name){ return collection(db, "users", UID, name); }
+
+function setSync(ok, text){
+  document.getElementById("syncDot").classList.toggle("err", !ok);
+  document.getElementById("syncText").textContent = text;
+}
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._h);
+  toast._h = setTimeout(()=>t.classList.remove("show"), 2400);
+}
+
+/* ------------------------------------------------------------------ */
+/*  أدوات عامة                                                         */
+/* ------------------------------------------------------------------ */
+const todayStr = () => new Date().toISOString().slice(0,10);
+function fmtMoney(n){
+  const v = Number(n)||0;
+  return v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function esc(s){
+  return String(s??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function monthLabel(dateStr){
+  const d = new Date(dateStr);
+  const months=["كانون الثاني","شباط","آذار","نيسان","أيار","حزيران","تموز","آب","أيلول","تشرين الأول","تشرين الثاني","كانون الأول"];
+  return `${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+function daysBetween(a,b){
+  const d1=new Date(a), d2=new Date(b);
+  return Math.max(1, Math.round((d2-d1)/86400000)+1);
+}
+
+/* ------------------------------------------------------------------ */
+/*  تهيئة التطبيق: تسجيل دخول مجهول + استماع لحظي للبيانات             */
+/* ------------------------------------------------------------------ */
+onAuthStateChanged(auth, (user)=>{
+  if(user){
+    UID = user.uid;
+    attachListeners();
+  } else {
+    signInAnonymously(auth).catch(err=>{
+      console.error(err);
+      document.getElementById("loading").textContent =
+        "تعذّر الاتصال بـ Firebase. تأكد إنك فعّلت Anonymous Authentication من إعدادات المشروع.";
+    });
+  }
+});
+
+let loadedFlags = {};
+const collections = ["products","invoices","purchases","expenses","employees","attendance","payroll","leaves","holidays"];
+
+function attachListeners(){
+  collections.forEach(name=>{
+    onSnapshot(query(col(name), orderBy("createdAt","desc")), (snap)=>{
+      state[name] = snap.docs.map(d=>({id:d.id, ...d.data()}));
+      loadedFlags[name] = true;
+      setSync(true, "متصل ويحفظ تلقائيًا");
+      renderAll();
+      maybeHideLoading();
+    }, (err)=>{
+      console.error(name, err);
+      setSync(false, "تعذّرت المزامنة — تحقق من قواعد الأمان");
+    });
+  });
+}
+
+function maybeHideLoading(){
+  if(collections.every(n=>loadedFlags[n])){
+    document.getElementById("loading").style.display="none";
+    document.getElementById("app").style.display="block";
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  تنقّل: الوحدات والتبويبات                                          */
+/* ------------------------------------------------------------------ */
+document.querySelectorAll(".module-switch button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll(".module-switch button").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelectorAll(".module").forEach(m=>m.classList.remove("active"));
+    document.getElementById("module-"+btn.dataset.module).classList.add("active");
+  });
+});
+document.querySelectorAll("nav.tabs").forEach(nav=>{
+  nav.querySelectorAll("button").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      nav.querySelectorAll("button").forEach(b=>b.classList.remove("active"));
+      btn.classList.add("active");
+      const module = nav.closest(".module");
+      module.querySelectorAll(".panel-view").forEach(p=>p.classList.remove("active"));
+      document.getElementById(btn.dataset.view).classList.add("active");
+    });
+  });
+});
+function toggleForm(btnId, formId, onOpen){
+  const btn = document.getElementById(btnId), form = document.getElementById(formId);
+  btn.addEventListener("click", ()=>{
+    const opening = !form.classList.contains("open");
+    form.classList.toggle("open");
+    if(opening && onOpen) onOpen();
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/*  عرض شامل                                                           */
+/* ------------------------------------------------------------------ */
+function renderAll(){
+  renderProducts();
+  renderInvoices();
+  renderPurchases();
+  renderExpenses();
+  renderSalesDashboard();
+  renderReports();
+  renderEmployees();
+  renderAttendance();
+  renderPayroll();
+  renderLeaves();
+  renderHolidays();
+  renderHrDashboard();
+  fillSelects();
+}
+
+/* ==================================================================== */
+/*  المنتجات                                                            */
+/* ==================================================================== */
+document.getElementById("productForm").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  const editId = document.getElementById("prodEditId").value;
+  const data = {
+    name: document.getElementById("prodName").value.trim(),
+    cost: Number(document.getElementById("prodCost").value)||0,
+    price: Number(document.getElementById("prodPrice").value)||0,
+    stock: Number(document.getElementById("prodStock").value)||0,
+    minStock: Number(document.getElementById("prodMin").value)||0,
+  };
+  if(!data.name) return toast("اكتب اسم المنتج");
+  try{
+    if(editId){
+      await updateDoc(doc(db,"users",UID,"products",editId), data);
+    } else {
+      await addDoc(col("products"), {...data, createdAt: Date.now()});
+    }
+    e.target.reset();
+    document.getElementById("prodEditId").value = "";
+    document.getElementById("prodMin").value = 3;
+    document.getElementById("prodSubmitBtn").textContent = "حفظ المنتج";
+    document.getElementById("productForm").classList.remove("open");
+    toast("تم حفظ المنتج");
+  }catch(err){ console.error(err); toast("صار خطأ بالحفظ"); }
+});
+toggleForm("btnToggleProduct","productForm");
+
+window.editProduct = function(id){
+  const p = state.products.find(x=>x.id===id);
+  if(!p) return;
+  document.getElementById("prodEditId").value = id;
+  document.getElementById("prodName").value = p.name;
+  document.getElementById("prodCost").value = p.cost;
+  document.getElementById("prodPrice").value = p.price;
+  document.getElementById("prodStock").value = p.stock;
+  document.getElementById("prodMin").value = p.minStock ?? 3;
+  document.getElementById("prodSubmitBtn").textContent = "حفظ التعديلات";
+  document.getElementById("productForm").classList.add("open");
+  window.scrollTo({top:0, behavior:"smooth"});
+};
+window.deleteProduct = async function(id){
+  if(!confirm("حذف هذا المنتج نهائيًا؟")) return;
+  await deleteDoc(doc(db,"users",UID,"products",id));
+  toast("تم الحذف");
+};
+
+function renderProducts(){
+  document.getElementById("productsCount").textContent = state.products.length;
+  const wrap = document.getElementById("productsTableWrap");
+  if(state.products.length===0){
+    wrap.innerHTML = `<div class="empty-state">لا توجد منتجات بعد. أضف منتجك الأول لتتبع مخزونه.</div>`;
+    return;
+  }
+  wrap.innerHTML = `<table class="table"><thead><tr>
+    <th>المنتج</th><th>تكلفة الشراء</th><th>سعر البيع</th><th>الكمية</th><th>الهامش</th><th></th>
+  </tr></thead><tbody>
+    ${state.products.map(p=>{
+      const low = Number(p.stock||0) <= Number(p.minStock??3);
+      const margin = Number(p.price||0)-Number(p.cost||0);
+      return `<tr>
+        <td>${esc(p.name)}</td>
+        <td class="mono">${fmtMoney(p.cost)}</td>
+        <td class="mono">${fmtMoney(p.price)}</td>
+        <td class="mono"><span class="badge ${low?'tone-red':'tone-primary'}">${p.stock}</span></td>
+        <td class="mono">${fmtMoney(margin)}</td>
+        <td>
+          <button class="icon-btn" onclick="editProduct('${p.id}')">✎</button>
+          <button class="icon-btn" onclick="deleteProduct('${p.id}')">✕</button>
+        </td>
+      </tr>`;
+    }).join("")}
+  </tbody></table>`;
+}
+
+/* ==================================================================== */
+/*  فواتير المبيعات                                                     */
+/* ==================================================================== */
+let invoiceLineSeq = 0;
+function addInvoiceLine(){
+  const id = "line"+(invoiceLineSeq++);
+  const tr = document.createElement("tr");
+  tr.id = id;
+  tr.innerHTML = `
+    <td>
+      <select class="line-product">
+        <option value="">— صنف غير مسجّل —</option>
+        ${state.products.map(p=>`<option value="${p.id}" data-price="${p.price}" data-name="${esc(p.name)}">${esc(p.name)} (متوفر: ${p.stock})</option>`).join("")}
+      </select>
+      <input type="text" class="line-custom-name" placeholder="اسم الصنف (لو غير مسجّل)" style="margin-top:4px;">
+    </td>
+    <td><input type="number" min="0" step="1" class="line-qty" value="1"></td>
+    <td><input type="number" min="0" step="0.01" class="line-price" value="0"></td>
+    <td class="mono line-total">0.00</td>
+    <td><button type="button" class="line-remove" title="حذف الصنف">✕</button></td>
+  `;
+  document.getElementById("invoiceLines").appendChild(tr);
+  const sel = tr.querySelector(".line-product");
+  const priceInput = tr.querySelector(".line-price");
+  const nameInput = tr.querySelector(".line-custom-name");
+  sel.addEventListener("change", ()=>{
+    const opt = sel.selectedOptions[0];
+    if(opt && opt.value){ priceInput.value = opt.dataset.price; nameInput.style.display="none"; }
+    else { nameInput.style.display=""; }
+    recalcInvoiceTotal();
+  });
+  [priceInput, tr.querySelector(".line-qty")].forEach(inp=>inp.addEventListener("input", recalcInvoiceTotal));
+  tr.querySelector(".line-remove").addEventListener("click", ()=>{ tr.remove(); recalcInvoiceTotal(); });
+  recalcInvoiceTotal();
+}
+function recalcInvoiceTotal(){
+  let total = 0;
+  document.querySelectorAll("#invoiceLines tr").forEach(tr=>{
+    const qty = Number(tr.querySelector(".line-qty").value)||0;
+    const price = Number(tr.querySelector(".line-price").value)||0;
+    const lineTotal = qty*price;
+    tr.querySelector(".line-total").textContent = fmtMoney(lineTotal);
+    total += lineTotal;
+  });
+  document.getElementById("invoiceTotalDisplay").textContent = fmtMoney(total)+" د.أ";
+  return total;
+}
+document.getElementById("btnAddLine").addEventListener("click", addInvoiceLine);
+toggleForm("btnToggleInvoice","invoiceForm", ()=>{
+  document.getElementById("invNumber").value = "INV-"+Date.now().toString().slice(-8);
+  document.getElementById("invDate").value = todayStr();
+  document.getElementById("invoiceLines").innerHTML = "";
+  invoiceLineSeq = 0;
+  addInvoiceLine();
+});
+
+document.getElementById("invoiceForm").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  const rows = [...document.querySelectorAll("#invoiceLines tr")];
+  const items = [];
+  for(const tr of rows){
+    const sel = tr.querySelector(".line-product");
+    const opt = sel.selectedOptions[0];
+    const qty = Number(tr.querySelector(".line-qty").value)||0;
+    const price = Number(tr.querySelector(".line-price").value)||0;
+    if(qty<=0) continue;
+    const productId = opt && opt.value ? opt.value : "";
+    const productName = productId ? opt.dataset.name : tr.querySelector(".line-custom-name").value.trim();
+    if(!productName) continue;
+    items.push({productId, productName, qty, price, total: qty*price});
+  }
+  if(items.length===0) return toast("أضف صنف واحد على الأقل");
+  const total = items.reduce((a,i)=>a+i.total,0);
+  try{
+    const batch = writeBatch(db);
+    const invRef = doc(col("invoices"));
+    batch.set(invRef, {
+      number: document.getElementById("invNumber").value,
+      customer: document.getElementById("invCustomer").value.trim(),
+      date: document.getElementById("invDate").value || todayStr(),
+      notes: document.getElementById("invNotes").value.trim(),
+      items, total, createdAt: Date.now(),
+    });
+    items.forEach(it=>{
+      if(it.productId){
+        batch.update(doc(db,"users",UID,"products",it.productId), { stock: increment(-it.qty) });
+      }
+    });
+    await batch.commit();
+    e.target.reset();
+    document.getElementById("invoiceForm").classList.remove("open");
+    toast("تم حفظ الفاتورة");
+  }catch(err){ console.error(err); toast("صار خطأ بحفظ الفاتورة"); }
+});
+
+window.deleteInvoice = async function(id){
+  if(!confirm("حذف هذه الفاتورة؟ سيتم إرجاع الكميات للمخزون.")) return;
+  const inv = state.invoices.find(x=>x.id===id);
+  try{
+    const batch = writeBatch(db);
+    batch.delete(doc(db,"users",UID,"invoices",id));
+    (inv?.items||[]).forEach(it=>{
+      if(it.productId) batch.update(doc(db,"users",UID,"products",it.productId), { stock: increment(it.qty) });
+    });
+    await batch.commit();
+    toast("تم الحذف");
+  }catch(err){ console.error(err); toast("صار خطأ بالحذف"); }
+};
+
+function renderInvoices(){
+  const sum = state.invoices.reduce((a,i)=>a+Number(i.total||0),0);
+  document.getElementById("invoicesSum").textContent = fmtMoney(sum)+" د.أ";
+  const wrap = document.getElementById("invoicesTableWrap");
+  if(state.invoices.length===0){
+    wrap.innerHTML = `<div class="empty-state">لا توجد فواتير مسجّلة بعد.</div>`;
+    return;
+  }
+  wrap.innerHTML = `<table class="table"><thead><tr>
+    <th>رقم الفاتورة</th><th>التاريخ</th><th>الزبون</th><th>عدد الأصناف</th><th>الإجمالي</th><th></th>
+  </tr></thead><tbody>
+    ${state.invoices.map(inv=>`<tr>
+      <td class="mono">${esc(inv.number||"")}</td>
+      <td class="mono">${esc(inv.date||"")}</td>
+      <td>${esc(inv.customer)||"—"}</td>
+      <td class="mono">${(inv.items||[]).length}</td>
+      <td class="mono">${fmtMoney(inv.total)}</td>
+      <td><button class="icon-btn" onclick="deleteInvoice('${inv.id}')">✕</button></td>
+    </tr>`).join("")}
+  </tbody></table>`;
+}
+
+/* ==================================================================== */
+/*  المشتريات                                                           */
+/* ==================================================================== */
+function refreshPurchaseCustomVisibility(){
+  const sel = document.getElementById("pchProduct");
+  const wrap = document.getElementById("pchCustomWrap");
+  wrap.style.display = sel.value ? "none" : "";
+}
+document.getElementById("pchProduct").addEventListener("change", ()=>{
+  const sel = document.getElementById("pchProduct");
+  const opt = sel.selectedOptions[0];
+  if(opt && opt.value) document.getElementById("pchCost").value = opt.dataset.cost || 0;
+  refreshPurchaseCustomVisibility();
+  recalcPurchaseTotal();
+});
+["pchQty","pchCost"].forEach(id=>document.getElementById(id).addEventListener("input", recalcPurchaseTotal));
+function recalcPurchaseTotal(){
+  const qty = Number(document.getElementById("pchQty").value)||0;
+  const cost = Number(document.getElementById("pchCost").value)||0;
+  document.getElementById("pchTotalDisplay").textContent = fmtMoney(qty*cost)+" د.أ";
+}
+toggleForm("btnTogglePurchase","purchaseForm", ()=>{
+  document.getElementById("pchDate").value = todayStr();
+  refreshPurchaseCustomVisibility();
+});
+
+document.getElementById("purchaseForm").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  const sel = document.getElementById("pchProduct");
+  const opt = sel.selectedOptions[0];
+  const productId = opt && opt.value ? opt.value : "";
+  const productName = productId ? opt.dataset.name : document.getElementById("pchCustomName").value.trim();
+  const qty = Number(document.getElementById("pchQty").value)||0;
+  const cost = Number(document.getElementById("pchCost").value)||0;
+  if(!productName || qty<=0) return toast("تحقق من بيانات الشراء");
+  try{
+    const batch = writeBatch(db);
+    const pRef = doc(col("purchases"));
+    batch.set(pRef, {
+      productId, productName, qty, cost, total: qty*cost,
+      supplier: document.getElementById("pchSupplier").value.trim(),
+      date: document.getElementById("pchDate").value || todayStr(),
+      createdAt: Date.now(),
+    });
+    if(productId) batch.update(doc(db,"users",UID,"products",productId), { stock: increment(qty) });
+    await batch.commit();
+    e.target.reset();
+    document.getElementById("purchaseForm").classList.remove("open");
+    toast("تم حفظ الشراء");
+  }catch(err){ console.error(err); toast("صار خطأ بالحفظ"); }
+});
+
+window.deletePurchase = async function(id){
+  if(!confirm("حذف عملية الشراء هذه؟")) return;
+  const p = state.purchases.find(x=>x.id===id);
+  try{
+    const batch = writeBatch(db);
+    batch.delete(doc(db,"users",UID,"purchases",id));
+    if(p?.productId) batch.update(doc(db,"users",UID,"products",p.productId), { stock: increment(-p.qty) });
+    await batch.commit();
+    toast("تم الحذف");
+  }catch(err){ console.error(err); toast("صار خطأ بالحذف"); }
+};
+
+function renderPurchases(){
+  const sum = state.purchases.reduce((a,p)=>a+Number(p.total||0),0);
+  document.getElementById("purchasesSum").textContent = fmtMoney(sum)+" د.أ";
+  const wrap = document.getElementById("purchasesTableWrap");
+  if(state.purchases.length===0){
+    wrap.innerHTML = `<div class="empty-state">لا توجد مشتريات مسجّلة بعد.</div>`;
+    return;
+  }
+  wrap.innerHTML = `<table class="table"><thead><tr>
+    <th>التاريخ</th><th>المنتج</th><th>المورّد</th><th>الكمية</th><th>تكلفة الوحدة</th><th>الإجمالي</th><th></th>
+  </tr></thead><tbody>
+    ${state.purchases.map(p=>`<tr>
+      <td class="mono">${esc(p.date)}</td>
+      <td>${esc(p.productName)}</td>
+      <td>${esc(p.supplier)||"—"}</td>
+      <td class="mono">${p.qty}</td>
+      <td class="mono">${fmtMoney(p.cost)}</td>
+      <td class="mono">${fmtMoney(p.total)}</td>
+      <td><button class="icon-btn" onclick="deletePurchase('${p.id}')">✕</button></td>
+    </tr>`).join("")}
+  </tbody></table>`;
+}
+
+/* ==================================================================== */
+/*  المصاريف                                                            */
+/* ==================================================================== */
+toggleForm("btnToggleExpense","expenseForm", ()=>{ document.getElementById("expDate").value = todayStr(); });
+document.getElementById("expenseForm").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  const amount = Number(document.getElementById("expAmount").value)||0;
+  if(amount<=0) return toast("أدخل مبلغ صحيح");
+  try{
+    await addDoc(col("expenses"), {
+      category: document.getElementById("expCategory").value,
+      amount,
+      note: document.getElementById("expNote").value.trim(),
+      date: document.getElementById("expDate").value || todayStr(),
+      createdAt: Date.now(),
+    });
+    e.target.reset();
+    document.getElementById("expenseForm").classList.remove("open");
+    toast("تم حفظ المصروف");
+  }catch(err){ console.error(err); toast("صار خطأ بالحفظ"); }
+});
+window.deleteExpense = async function(id){
+  if(!confirm("حذف هذا المصروف؟")) return;
+  await deleteDoc(doc(db,"users",UID,"expenses",id));
+  toast("تم الحذف");
+};
+function renderExpenses(){
+  const sum = state.expenses.reduce((a,e)=>a+Number(e.amount||0),0);
+  document.getElementById("expensesSum").textContent = fmtMoney(sum)+" د.أ";
+  const wrap = document.getElementById("expensesTableWrap");
+  if(state.expenses.length===0){
+    wrap.innerHTML = `<div class="empty-state">لا توجد مصاريف مسجّلة بعد.</div>`;
+    return;
+  }
+  wrap.innerHTML = `<table class="table"><thead><tr>
+    <th>التاريخ</th><th>التصنيف</th><th>ملاحظة</th><th>المبلغ</th><th></th>
+  </tr></thead><tbody>
+    ${state.expenses.map(e=>`<tr>
+      <td class="mono">${esc(e.date)}</td>
+      <td><span class="badge tone-red">${esc(e.category)}</span></td>
+      <td>${esc(e.note)||"—"}</td>
+      <td class="mono">${fmtMoney(e.amount)}</td>
+      <td><button class="icon-btn" onclick="deleteExpense('${e.id}')">✕</button></td>
+    </tr>`).join("")}
+  </tbody></table>`;
+}
+
+/* ==================================================================== */
+/*  لوحة تحكم المبيعات                                                  */
+/* ==================================================================== */
+function renderSalesDashboard(){
+  const totalSales = state.invoices.reduce((a,i)=>a+Number(i.total||0),0);
+  const totalPurchases = state.purchases.reduce((a,p)=>a+Number(p.total||0),0);
+  const totalExpenses = state.expenses.reduce((a,e)=>a+Number(e.amount||0),0);
+  const net = totalSales - totalPurchases - totalExpenses;
+  document.getElementById("statSales").innerHTML = fmtMoney(totalSales)+' <span class="stat-suffix">د.أ</span>';
+  document.getElementById("statPurchases").innerHTML = fmtMoney(totalPurchases)+' <span class="stat-suffix">د.أ</span>';
+  document.getElementById("statExpenses").innerHTML = fmtMoney(totalExpenses)+' <span class="stat-suffix">د.أ</span>';
+  const netEl = document.getElementById("dashNet");
+  netEl.innerHTML = fmtMoney(net)+' <span class="hero-suffix">د.أ</span>';
+  netEl.className = "hero-value " + (net>=0 ? "tone-primary" : "tone-red");
+
+  const low = state.products.filter(p=>Number(p.stock||0) <= Number(p.minStock||3));
+  const alertWrap = document.getElementById("lowStockAlert");
+  alertWrap.innerHTML = low.length ? `<div class="alert-box">⚠️<div><b>تنبيه مخزون منخفض</b><p>${low.map(p=>esc(p.name)).join("، ")} — كمية قليلة، راجع صفحة المنتجات.</p></div></div>` : "";
+
+  const recent = [
+    ...state.invoices.map(i=>({kind:"بيع", tone:"primary", date:i.date, label:i.customer||("فاتورة "+i.number), total:i.total})),
+    ...state.purchases.map(p=>({kind:"شراء", tone:"gold", date:p.date, label:p.productName, total:p.total})),
+    ...state.expenses.map(e=>({kind:"مصروف", tone:"red", date:e.date, label:e.category, total:e.amount})),
+  ].sort((a,b)=> new Date(b.date)-new Date(a.date)).slice(0,8);
+
+  const opsWrap = document.getElementById("recentOps");
+  if(recent.length===0){
+    opsWrap.innerHTML = `<div class="empty-state">لا توجد عمليات مسجّلة بعد. ابدأ بإضافة أول فاتورة أو مصروف.</div>`;
+  } else {
+    opsWrap.innerHTML = `<table class="table"><thead><tr><th>النوع</th><th>التفاصيل</th><th>التاريخ</th><th>المبلغ</th></tr></thead><tbody>
+      ${recent.map(r=>`<tr>
+        <td><span class="badge tone-${r.tone}">${r.kind}</span></td>
+        <td>${esc(r.label)||"—"}</td>
+        <td class="mono">${esc(r.date)}</td>
+        <td class="mono">${fmtMoney(r.total)} د.أ</td>
+      </tr>`).join("")}
+    </tbody></table>`;
+  }
+}
+
+/* ==================================================================== */
+/*  التقارير                                                            */
+/* ==================================================================== */
+function renderReports(){
+  const map = new Map();
+  const bump = (dateStr, field, val)=>{
+    const key = (dateStr||todayStr()).slice(0,7);
+    if(!map.has(key)) map.set(key, {key, label:monthLabel(dateStr||todayStr()), sales:0, purchases:0, expenses:0});
+    map.get(key)[field]+=val;
+  };
+  state.invoices.forEach(i=>bump(i.date,"sales",Number(i.total||0)));
+  state.purchases.forEach(p=>bump(p.date,"purchases",Number(p.total||0)));
+  state.expenses.forEach(e=>bump(e.date,"expenses",Number(e.amount||0)));
+  const monthly = [...map.values()].sort((a,b)=> a.key<b.key?-1:1);
+  const wrap = document.getElementById("reportsWrap");
+  if(monthly.length===0){
+    wrap.innerHTML = `<div class="empty-state">لا توجد بيانات كافية بعد لعرض التقارير.</div>`;
+    return;
+  }
+  const maxVal = Math.max(1, ...monthly.flatMap(m=>[m.sales,m.purchases,m.expenses]));
+
+  const productTotals = new Map();
+  state.invoices.forEach(inv=>(inv.items||[]).forEach(it=>{
+    productTotals.set(it.productName, (productTotals.get(it.productName)||0)+it.total);
+  }));
+  const topProducts = [...productTotals.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const maxProduct = Math.max(1, ...topProducts.map(([,v])=>v));
+
+  wrap.innerHTML = `
+    <section class="panel">
+      <div class="panel-head"><h2>المقارنة الشهرية</h2>
+        <div class="legend"><span><i class="dot tone-primary"></i>مبيعات</span><span><i class="dot tone-gold"></i>مشتريات</span><span><i class="dot tone-red"></i>مصاريف</span></div>
+      </div>
+      <div class="chart">
+        ${monthly.map(m=>`<div class="chart-col">
+          <div class="chart-bars">
+            <div class="bar tone-primary" style="height:${(m.sales/maxVal)*100}%; background:var(--primary);" title="مبيعات: ${fmtMoney(m.sales)}"></div>
+            <div class="bar tone-gold" style="height:${(m.purchases/maxVal)*100}%; background:var(--gold);" title="مشتريات: ${fmtMoney(m.purchases)}"></div>
+            <div class="bar tone-red" style="height:${(m.expenses/maxVal)*100}%; background:var(--red);" title="مصاريف: ${fmtMoney(m.expenses)}"></div>
+          </div>
+          <div class="chart-label">${m.label}</div>
+        </div>`).join("")}
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>جدول الأرباح الشهرية</h2></div>
+      <table class="table"><thead><tr><th>الشهر</th><th>المبيعات</th><th>المشتريات</th><th>المصاريف</th><th>صافي الربح</th></tr></thead><tbody>
+        ${monthly.map(m=>{
+          const net = m.sales-m.purchases-m.expenses;
+          return `<tr><td>${m.label}</td><td class="mono">${fmtMoney(m.sales)}</td><td class="mono">${fmtMoney(m.purchases)}</td><td class="mono">${fmtMoney(m.expenses)}</td><td class="mono ${net>=0?'tone-primary':'tone-red'}">${fmtMoney(net)}</td></tr>`;
+        }).join("")}
+      </tbody></table>
+    </section>
+    ${topProducts.length ? `<section class="panel"><div class="panel-head"><h2>الأكثر مبيعًا</h2></div>
+      <div class="rank-list">
+        ${topProducts.map(([name,val])=>`<div class="rank-row">
+          <div>${esc(name)}</div>
+          <div class="rank-track"><div class="rank-fill" style="width:${(val/maxProduct)*100}%"></div></div>
+          <div class="rank-value mono">${fmtMoney(val)}</div>
+        </div>`).join("")}
+      </div>
+    </section>` : ""}
+  `;
+}
+
+/* ==================================================================== */
+/*  الموظفون                                                            */
+/* ==================================================================== */
+toggleForm("btnToggleEmployee","employeeForm", ()=>{ document.getElementById("empHireDate").value = todayStr(); });
+document.getElementById("employeeForm").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  const editId = document.getElementById("empEditId").value;
+  const data = {
+    name: document.getElementById("empName").value.trim(),
+    position: document.getElementById("empPosition").value.trim(),
+    salary: Number(document.getElementById("empSalary").value)||0,
+    phone: document.getElementById("empPhone").value.trim(),
+    hireDate: document.getElementById("empHireDate").value || todayStr(),
+    status: document.getElementById("empStatus").value,
+  };
+  if(!data.name) return toast("اكتب اسم الموظف");
+  try{
+    if(editId){
+      await updateDoc(doc(db,"users",UID,"employees",editId), data);
+    } else {
+      await addDoc(col("employees"), {...data, createdAt: Date.now()});
+    }
+    e.target.reset();
+    document.getElementById("empEditId").value = "";
+    document.getElementById("empSubmitBtn").textContent = "حفظ الموظف";
+    document.getElementById("employeeForm").classList.remove("open");
+    toast("تم حفظ بيانات الموظف");
+  }catch(err){ console.error(err); toast("صار خطأ بالحفظ"); }
+});
+window.editEmployee = function(id){
+  const emp = state.employees.find(x=>x.id===id);
+  if(!emp) return;
+  document.getElementById("empEditId").value = id;
+  document.getElementById("empName").value = emp.name;
+  document.getElementById("empPosition").value = emp.position||"";
+  document.getElementById("empSalary").value = emp.salary||0;
+  document.getElementById("empPhone").value = emp.phone||"";
+  document.getElementById("empHireDate").value = emp.hireDate||todayStr();
+  document.getElementById("empStatus").value = emp.status||"نشط";
+  document.getElementById("empSubmitBtn").textContent = "حفظ التعديلات";
+  document.getElementById("employeeForm").classList.add("open");
+  window.scrollTo({top:0, behavior:"smooth"});
+};
+window.deleteEmployee = async function(id){
+  if(!confirm("حذف هذا الموظف نهائيًا؟ (سجلاته السابقة بتضل محفوظة)")) return;
+  await deleteDoc(doc(db,"users",UID,"employees",id));
+  toast("تم الحذف");
+};
+function renderEmployees(){
+  document.getElementById("empCount").textContent = state.employees.length;
+  const wrap = document.getElementById("employeesTableWrap");
+  if(state.employees.length===0){
+    wrap.innerHTML = `<div class="empty-state">لا يوجد موظفون بعد. أضف أول موظف.</div>`;
+    return;
+  }
+  wrap.innerHTML = `<table class="table"><thead><tr>
+    <th>الاسم</th><th>الوظيفة</th><th>الراتب</th><th>الهاتف</th><th>تاريخ التعيين</th><th>الحالة</th><th></th>
+  </tr></thead><tbody>
+    ${state.employees.map(emp=>{
+      const toneMap = {"نشط":"primary","موقوف":"gold","منتهي":"red"};
+      return `<tr>
+        <td>${esc(emp.name)}</td>
+        <td>${esc(emp.position)||"—"}</td>
+        <td class="mono">${fmtMoney(emp.salary)}</td>
+        <td class="mono">${esc(emp.phone)||"—"}</td>
+        <td class="mono">${esc(emp.hireDate)||"—"}</td>
+        <td><span class="badge tone-${toneMap[emp.status]||'primary'}">${esc(emp.status)}</span></td>
+        <td>
+          <button class="icon-btn" onclick="editEmployee('${emp.id}')">✎</button>
+          <button class="icon-btn" onclick="deleteEmployee('${emp.id}')">✕</button>
+        </td>
+      </tr>`;
+    }).join("")}
+  </tbody></table>`;
+}
+
+/* ==================================================================== */
+/*  الحضور والانصراف                                                    */
+/* ==================================================================== */
+toggleForm("btnToggleAttendance","attendanceForm", ()=>{ document.getElementById("attDate").value = todayStr(); });
+document.getElementById("attendanceForm").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  const sel = document.getElementById("attEmployee");
+  const opt = sel.selectedOptions[0];
+  if(!opt || !opt.value) return toast("اختر الموظف");
+  try{
+    await addDoc(col("attendance"), {
+      employeeId: opt.value, employeeName: opt.textContent,
+      date: document.getElementById("attDate").value || todayStr(),
+      status: document.getElementById("attStatus").value,
+      note: document.getElementById("attNote").value.trim(),
+      createdAt: Date.now(),
+    });
+    e.target.reset();
+    document.getElementById("attendanceForm").classList.remove("open");
+    toast("تم تسجيل الحضور");
+  }catch(err){ console.error(err); toast("صار خطأ بالحفظ"); }
+});
+document.getElementById("attFilter").addEventListener("change", renderAttendance);
+window.deleteAttendance = async function(id){
+  if(!confirm("حذف هذا السجل؟")) return;
+  await deleteDoc(doc(db,"users",UID,"attendance",id));
+  toast("تم الحذف");
+};
+function renderAttendance(){
+  const filterId = document.getElementById("attFilter").value;
+  const rows = filterId ? state.attendance.filter(a=>a.employeeId===filterId) : state.attendance;
+  document.getElementById("attCount").textContent = rows.length;
+  const wrap = document.getElementById("attendanceTableWrap");
+  if(rows.length===0){
+    wrap.innerHTML = `<div class="empty-state">لا توجد سجلات حضور بعد.</div>`;
+    return;
+  }
+  const toneMap = {"حاضر":"primary","غائب":"red","إجازة":"gold","متأخر":"blue"};
+  wrap.innerHTML = `<table class="table"><thead><tr><th>التاريخ</th><th>الموظف</th><th>الحالة</th><th>ملاحظة</th><th></th></tr></thead><tbody>
+    ${rows.map(a=>`<tr>
+      <td class="mono">${esc(a.date)}</td>
+      <td>${esc(a.employeeName)}</td>
+      <td><span class="badge tone-${toneMap[a.status]||'primary'}">${esc(a.status)}</span></td>
+      <td>${esc(a.note)||"—"}</td>
+      <td><button class="icon-btn" onclick="deleteAttendance('${a.id}')">✕</button></td>
+    </tr>`).join("")}
+  </tbody></table>`;
+}
+
+/* ==================================================================== */
+/*  الرواتب والسلفيات                                                   */
+/* ==================================================================== */
+toggleForm("btnTogglePayroll","payrollForm", ()=>{ document.getElementById("prlDate").value = todayStr(); });
+document.getElementById("payrollForm").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  const sel = document.getElementById("prlEmployee");
+  const opt = sel.selectedOptions[0];
+  const amount = Number(document.getElementById("prlAmount").value)||0;
+  if(!opt || !opt.value) return toast("اختر الموظف");
+  if(amount<=0) return toast("أدخل مبلغ صحيح");
+  try{
+    await addDoc(col("payroll"), {
+      employeeId: opt.value, employeeName: opt.textContent,
+      type: document.getElementById("prlType").value,
+      amount,
+      date: document.getElementById("prlDate").value || todayStr(),
+      note: document.getElementById("prlNote").value.trim(),
+      createdAt: Date.now(),
+    });
+    e.target.reset();
+    document.getElementById("payrollForm").classList.remove("open");
+    toast("تم حفظ الحركة");
+  }catch(err){ console.error(err); toast("صار خطأ بالحفظ"); }
+});
+window.deletePayroll = async function(id){
+  if(!confirm("حذف هذه الحركة؟")) return;
+  await deleteDoc(doc(db,"users",UID,"payroll",id));
+  toast("تم الحذف");
+};
+function renderPayroll(){
+  let advances=0, paid=0, deductions=0;
+  const byEmployee = new Map();
+  state.payroll.forEach(p=>{
+    const amt = Number(p.amount||0);
+    if(p.type==="سلفة") advances+=amt;
+    else if(p.type==="دفعة راتب") paid+=amt;
+    else if(p.type==="خصم") deductions+=amt;
+    if(!byEmployee.has(p.employeeId)) byEmployee.set(p.employeeId, {name:p.employeeName, advances:0, paid:0, deductions:0});
+    const rec = byEmployee.get(p.employeeId);
+    if(p.type==="سلفة") rec.advances+=amt;
+    else if(p.type==="دفعة راتب") rec.paid+=amt;
+    else if(p.type==="خصم") rec.deductions+=amt;
+  });
+  document.getElementById("payrollBalance").textContent = fmtMoney(advances-deductions)+" د.أ";
+
+  const balWrap = document.getElementById("employeeBalances");
+  const entries = [...byEmployee.values()].filter(r=> (r.advances-r.deductions) !== 0 || r.paid!==0);
+  balWrap.innerHTML = entries.length===0 ? `<div class="empty-state">لا توجد حركات بعد.</div>` :
+    `<table class="table"><thead><tr><th>الموظف</th><th>إجمالي السلف</th><th>إجمالي المدفوع كرواتب</th><th>صافي السلفة الحالية</th></tr></thead><tbody>
+      ${entries.map(r=>`<tr>
+        <td>${esc(r.name)}</td>
+        <td class="mono">${fmtMoney(r.advances)}</td>
+        <td class="mono">${fmtMoney(r.paid)}</td>
+        <td class="mono tone-gold">${fmtMoney(r.advances-r.deductions)}</td>
+      </tr>`).join("")}
+    </tbody></table>`;
+
+  const wrap = document.getElementById("payrollTableWrap");
+  if(state.payroll.length===0){
+    wrap.innerHTML = `<div class="empty-state">لا توجد حركات رواتب أو سلفيات بعد.</div>`;
+    return;
+  }
+  const toneMap = {"دفعة راتب":"primary","سلفة":"gold","خصم":"red"};
+  wrap.innerHTML = `<table class="table"><thead><tr><th>التاريخ</th><th>الموظف</th><th>النوع</th><th>المبلغ</th><th>ملاحظة</th><th></th></tr></thead><tbody>
+    ${state.payroll.map(p=>`<tr>
+      <td class="mono">${esc(p.date)}</td>
+      <td>${esc(p.employeeName)}</td>
+      <td><span class="badge tone-${toneMap[p.type]||'primary'}">${esc(p.type)}</span></td>
+      <td class="mono">${fmtMoney(p.amount)}</td>
+      <td>${esc(p.note)||"—"}</td>
+      <td><button class="icon-btn" onclick="deletePayroll('${p.id}')">✕</button></td>
+    </tr>`).join("")}
+  </tbody></table>`;
+}
+
+/* ==================================================================== */
+/*  الإجازات والعطل                                                     */
+/* ==================================================================== */
+toggleForm("btnToggleLeave","leaveForm", ()=>{ document.getElementById("lvStart").value = todayStr(); document.getElementById("lvEnd").value = todayStr(); });
+document.getElementById("leaveForm").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  const sel = document.getElementById("lvEmployee");
+  const opt = sel.selectedOptions[0];
+  if(!opt || !opt.value) return toast("اختر الموظف");
+  const start = document.getElementById("lvStart").value || todayStr();
+  const end = document.getElementById("lvEnd").value || start;
+  try{
+    await addDoc(col("leaves"), {
+      employeeId: opt.value, employeeName: opt.textContent,
+      type: document.getElementById("lvType").value,
+      startDate: start, endDate: end, days: daysBetween(start,end),
+      status: document.getElementById("lvStatus").value,
+      note: document.getElementById("lvNote").value.trim(),
+      createdAt: Date.now(),
+    });
+    e.target.reset();
+    document.getElementById("leaveForm").classList.remove("open");
+    toast("تم حفظ طلب الإجازة");
+  }catch(err){ console.error(err); toast("صار خطأ بالحفظ"); }
+});
+window.deleteLeave = async function(id){
+  if(!confirm("حذف طلب الإجازة هذا؟")) return;
+  await deleteDoc(doc(db,"users",UID,"leaves",id));
+  toast("تم الحذف");
+};
+function renderLeaves(){
+  document.getElementById("leavesCount").textContent = state.leaves.length;
+  const wrap = document.getElementById("leavesTableWrap");
+  if(state.leaves.length===0){
+    wrap.innerHTML = `<div class="empty-state">لا توجد طلبات إجازة بعد.</div>`;
+    return;
+  }
+  const toneMap = {"معلّق":"gold","موافق عليه":"primary","مرفوض":"red"};
+  wrap.innerHTML = `<table class="table"><thead><tr><th>الموظف</th><th>النوع</th><th>من</th><th>إلى</th><th>عدد الأيام</th><th>الحالة</th><th></th></tr></thead><tbody>
+    ${state.leaves.map(l=>`<tr>
+      <td>${esc(l.employeeName)}</td>
+      <td>${esc(l.type)}</td>
+      <td class="mono">${esc(l.startDate)}</td>
+      <td class="mono">${esc(l.endDate)}</td>
+      <td class="mono">${l.days}</td>
+      <td><span class="badge tone-${toneMap[l.status]||'gold'}">${esc(l.status)}</span></td>
+      <td><button class="icon-btn" onclick="deleteLeave('${l.id}')">✕</button></td>
+    </tr>`).join("")}
+  </tbody></table>`;
+}
+
+toggleForm("btnToggleHoliday","holidayForm");
+document.getElementById("holidayForm").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  const name = document.getElementById("holName").value.trim();
+  const date = document.getElementById("holDate").value;
+  if(!name || !date) return toast("اكتب اسم العطلة وتاريخها");
+  try{
+    await addDoc(col("holidays"), { name, date, createdAt: Date.now() });
+    e.target.reset();
+    document.getElementById("holidayForm").classList.remove("open");
+    toast("تم حفظ العطلة");
+  }catch(err){ console.error(err); toast("صار خطأ بالحفظ"); }
+});
+window.deleteHoliday = async function(id){
+  if(!confirm("حذف هذه العطلة؟")) return;
+  await deleteDoc(doc(db,"users",UID,"holidays",id));
+  toast("تم الحذف");
+};
+function renderHolidays(){
+  const wrap = document.getElementById("holidaysTableWrap");
+  if(state.holidays.length===0){
+    wrap.innerHTML = `<div class="empty-state">لا توجد عطل مسجّلة بعد.</div>`;
+    return;
+  }
+  const sorted = [...state.holidays].sort((a,b)=> new Date(a.date)-new Date(b.date));
+  wrap.innerHTML = `<table class="table"><thead><tr><th>العطلة</th><th>التاريخ</th><th></th></tr></thead><tbody>
+    ${sorted.map(h=>`<tr>
+      <td>${esc(h.name)}</td>
+      <td class="mono">${esc(h.date)}</td>
+      <td><button class="icon-btn" onclick="deleteHoliday('${h.id}')">✕</button></td>
+    </tr>`).join("")}
+  </tbody></table>`;
+}
+
+/* ==================================================================== */
+/*  لوحة تحكم HR                                                        */
+/* ==================================================================== */
+function renderHrDashboard(){
+  const active = state.employees.filter(e=>e.status==="نشط");
+  document.getElementById("hrStatCount").textContent = active.length;
+  const totalSalaries = active.reduce((a,e)=>a+Number(e.salary||0),0);
+  document.getElementById("hrStatSalaries").innerHTML = fmtMoney(totalSalaries)+' <span class="stat-suffix">د.أ</span>';
+
+  let advances=0, deductions=0;
+  state.payroll.forEach(p=>{
+    if(p.type==="سلفة") advances+=Number(p.amount||0);
+    else if(p.type==="خصم") deductions+=Number(p.amount||0);
+  });
+  document.getElementById("hrStatAdvances").innerHTML = fmtMoney(advances-deductions)+' <span class="stat-suffix">د.أ</span>';
+
+  const pending = state.leaves.filter(l=>l.status==="معلّق").length;
+  document.getElementById("hrStatPending").textContent = pending;
+
+  const recent = [
+    ...state.attendance.map(a=>({kind:"حضور", tone:"primary", date:a.date, label:`${a.employeeName} — ${a.status}`})),
+    ...state.payroll.map(p=>({kind:p.type, tone: p.type==="سلفة"?"gold":(p.type==="خصم"?"red":"primary"), date:p.date, label:`${p.employeeName} — ${fmtMoney(p.amount)} د.أ`})),
+    ...state.leaves.map(l=>({kind:"إجازة", tone:"blue", date:l.startDate, label:`${l.employeeName} — ${l.type} (${l.status})`})),
+  ].sort((a,b)=> new Date(b.date)-new Date(a.date)).slice(0,8);
+
+  const wrap = document.getElementById("hrRecentOps");
+  wrap.innerHTML = recent.length===0 ? `<div class="empty-state">لا توجد حركات موارد بشرية بعد.</div>` :
+    `<table class="table"><thead><tr><th>النوع</th><th>التفاصيل</th><th>التاريخ</th></tr></thead><tbody>
+      ${recent.map(r=>`<tr><td><span class="badge tone-${r.tone}">${esc(r.kind)}</span></td><td>${esc(r.label)}</td><td class="mono">${esc(r.date)}</td></tr>`).join("")}
+    </tbody></table>`;
+}
+
+/* ==================================================================== */
+/*  تعبئة القوائم المنسدلة (منتجات وموظفون)                              */
+/* ==================================================================== */
+function fillSelects(){
+  // منتجات: قائمة المشتريات
+  const pchSel = document.getElementById("pchProduct");
+  const curPch = pchSel.value;
+  pchSel.innerHTML = `<option value="">— منتج غير مسجّل —</option>` +
+    state.products.map(p=>`<option value="${p.id}" data-cost="${p.cost}" data-name="${esc(p.name)}">${esc(p.name)}</option>`).join("");
+  pchSel.value = curPch;
+
+  // موظفون في كل الاختيارات المرتبطة
+  const empOptions = `<option value="">اختر موظف</option>` +
+    state.employees.filter(e=>e.status==="نشط").map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join("");
+  ["attEmployee","prlEmployee","lvEmployee"].forEach(id=>{
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    sel.innerHTML = empOptions;
+    sel.value = cur;
+  });
+  const filterSel = document.getElementById("attFilter");
+  const curFilter = filterSel.value;
+  filterSel.innerHTML = `<option value="">كل الموظفين</option>` +
+    state.employees.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join("");
+  filterSel.value = curFilter;
+}
+
+/* ==================================================================== */
+/*  التصدير إلى إكسل، والطباعة/PDF عبر نافذة الطباعة                    */
+/* ==================================================================== */
+
+// طباعة (المستخدم يختار "حفظ كـ PDF" من نافذة الطباعة نفسها)
+// هاي الطريقة بترسم العربي صح 100% لأنها بتستخدم محرك المتصفح مباشرة
+document.getElementById("btnPrintPdf").addEventListener("click", ()=>{
+  window.print();
+});
+
+function exportExcel(filename, sheetName, rows){
+  if(!rows.length){ toast("لا توجد بيانات للتصدير"); return; }
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  XLSX.writeFile(wb, filename + ".xlsx");
+  toast("تم تصدير ملف Excel");
+}
+
+document.getElementById("btnExportProductsExcel").addEventListener("click", ()=>{
+  exportExcel("المنتجات_والمخزون", "المنتجات", state.products.map(p=>({
+    "اسم المنتج": p.name, "تكلفة الشراء": p.cost, "سعر البيع": p.price,
+    "الكمية الحالية": p.stock, "حد التنبيه": p.minStock,
+  })));
+});
+
+document.getElementById("btnExportInvoicesExcel").addEventListener("click", ()=>{
+  const rows = [];
+  state.invoices.forEach(inv=>{
+    (inv.items||[]).forEach(it=>{
+      rows.push({
+        "رقم الفاتورة": inv.number, "التاريخ": inv.date, "الزبون": inv.customer||"",
+        "الصنف": it.productName, "الكمية": it.qty, "سعر الوحدة": it.price, "إجمالي الصنف": it.total,
+        "إجمالي الفاتورة": inv.total, "ملاحظات": inv.notes||"",
+      });
+    });
+  });
+  exportExcel("فواتير_المبيعات", "الفواتير", rows);
+});
+
+document.getElementById("btnExportPurchasesExcel").addEventListener("click", ()=>{
+  exportExcel("المشتريات", "المشتريات", state.purchases.map(p=>({
+    "التاريخ": p.date, "المنتج": p.productName, "المورّد": p.supplier||"",
+    "الكمية": p.qty, "تكلفة الوحدة": p.cost, "الإجمالي": p.total,
+  })));
+});
+
+document.getElementById("btnExportExpensesExcel").addEventListener("click", ()=>{
+  exportExcel("المصاريف", "المصاريف", state.expenses.map(e=>({
+    "التاريخ": e.date, "التصنيف": e.category, "المبلغ": e.amount, "ملاحظة": e.note||"",
+  })));
+});
+
+document.getElementById("btnExportEmployeesExcel").addEventListener("click", ()=>{
+  exportExcel("الموظفون", "الموظفون", state.employees.map(e=>({
+    "الاسم": e.name, "الوظيفة": e.position||"", "الراتب الشهري": e.salary,
+    "الهاتف": e.phone||"", "تاريخ التعيين": e.hireDate||"", "الحالة": e.status,
+  })));
+});
+
+document.getElementById("btnExportAttendanceExcel").addEventListener("click", ()=>{
+  const filterId = document.getElementById("attFilter").value;
+  const rows = filterId ? state.attendance.filter(a=>a.employeeId===filterId) : state.attendance;
+  exportExcel("الحضور_والانصراف", "الحضور", rows.map(a=>({
+    "التاريخ": a.date, "الموظف": a.employeeName, "الحالة": a.status, "ملاحظة": a.note||"",
+  })));
+});
+
+document.getElementById("btnExportPayrollExcel").addEventListener("click", ()=>{
+  exportExcel("الرواتب_والسلفيات", "الحركات", state.payroll.map(p=>({
+    "التاريخ": p.date, "الموظف": p.employeeName, "النوع": p.type, "المبلغ": p.amount, "ملاحظة": p.note||"",
+  })));
+});
+
+document.getElementById("btnExportLeavesExcel").addEventListener("click", ()=>{
+  exportExcel("الإجازات", "طلبات_الإجازة", state.leaves.map(l=>({
+    "الموظف": l.employeeName, "النوع": l.type, "من تاريخ": l.startDate, "إلى تاريخ": l.endDate,
+    "عدد الأيام": l.days, "الحالة": l.status, "ملاحظة": l.note||"",
+  })));
+});
+</script>
+</body>
+</html>
